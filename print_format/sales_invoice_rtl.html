@@ -1,0 +1,103 @@
+{# Frappe / ERPNext print format — Arabic RTL invoice with tafqeet.
+   Paste into Print Format > HTML, then set the format on Sales Invoice. #}
+{%- set company = frappe.get_doc("Company", doc.company) -%}
+{%- set currency = doc.currency or "EGP" -%}
+<div class="tsq-invoice" dir="rtl" lang="ar">
+
+  <header class="tsq-head">
+    <div class="tsq-brand">
+      <h1>{{ company.company_name }}</h1>
+      {% if company.tax_id %}<p>الرقم الضريبي: {{ company.tax_id }}</p>{% endif %}
+      {% if company.phone_no %}<p>{{ company.phone_no }}</p>{% endif %}
+    </div>
+    <div class="tsq-meta">
+      <h2>فاتورة ضريبية</h2>
+      <p><strong>{{ doc.name }}</strong></p>
+      <p>{{ arabic_date(doc.posting_date) if arabic_date is defined else doc.posting_date }}</p>
+    </div>
+  </header>
+
+  <section class="tsq-parties">
+    <div>
+      <h3>العميل</h3>
+      <p>{{ doc.customer_name }}</p>
+      {% if doc.tax_id %}<p>الرقم الضريبي: {{ doc.tax_id }}</p>{% endif %}
+      {% if doc.address_display %}<div class="tsq-address">{{ doc.address_display }}</div>{% endif %}
+    </div>
+    <div>
+      <h3>بيانات الدفع</h3>
+      <p>طريقة الدفع: {{ doc.get("mode_of_payment") or "—" }}</p>
+      <p>تاريخ الاستحقاق: {{ doc.due_date or "—" }}</p>
+    </div>
+  </section>
+
+  <table class="tsq-items">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>الصنف</th>
+        <th>الكمية</th>
+        <th>السعر</th>
+        <th>الخصم</th>
+        <th>الإجمالي</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in doc.items %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ row.item_name }}{% if row.description %}<small>{{ row.description }}</small>{% endif %}</td>
+        <td>{{ row.qty }} {{ row.uom or "" }}</td>
+        <td>{{ "{:,.2f}".format(row.rate) }}</td>
+        <td>{{ "{:,.2f}".format(row.discount_amount or 0) }}</td>
+        <td>{{ "{:,.2f}".format(row.amount) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <section class="tsq-totals">
+    <table>
+      <tr><td>الإجمالي قبل الضريبة</td><td>{{ "{:,.2f}".format(doc.total) }} {{ currency }}</td></tr>
+      {% if doc.total_taxes_and_charges %}
+      <tr><td>الضريبة</td><td>{{ "{:,.2f}".format(doc.total_taxes_and_charges) }} {{ currency }}</td></tr>
+      {% endif %}
+      <tr class="tsq-grand"><td>الإجمالي</td><td>{{ "{:,.2f}".format(doc.grand_total) }} {{ currency }}</td></tr>
+      {% if doc.outstanding_amount %}
+      <tr><td>المتبقي</td><td>{{ "{:,.2f}".format(doc.outstanding_amount) }} {{ currency }}</td></tr>
+      {% endif %}
+    </table>
+  </section>
+
+  {% if tafqeet is defined %}
+  <p class="tsq-words">{{ tafqeet(doc.grand_total, currency) }}</p>
+  {% endif %}
+
+  {% if doc.terms %}
+  <footer class="tsq-terms">{{ doc.terms }}</footer>
+  {% endif %}
+</div>
+
+<style>
+  .tsq-invoice { font-family: "Tajawal", "Cairo", "Segoe UI", sans-serif; color: #111418; font-size: 12.5px; }
+  .tsq-invoice h1 { font-size: 20px; margin: 0 0 4px; }
+  .tsq-invoice h2 { font-size: 16px; margin: 0 0 6px; color: #b00000; }
+  .tsq-invoice h3 { font-size: 12px; margin: 0 0 6px; color: #667085; font-weight: 600; }
+  .tsq-head { display: flex; justify-content: space-between; border-bottom: 3px solid #b00000; padding-bottom: 12px; margin-bottom: 16px; }
+  .tsq-meta { text-align: left; }
+  .tsq-parties { display: flex; gap: 32px; margin-bottom: 18px; }
+  .tsq-parties > div { flex: 1; }
+  .tsq-address { color: #667085; white-space: pre-line; }
+  .tsq-items { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+  .tsq-items th { background: #f4f5f7; font-size: 11.5px; padding: 8px 6px; text-align: right; border-bottom: 1px solid #e4e7ec; }
+  .tsq-items td { padding: 8px 6px; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
+  .tsq-items td small { display: block; color: #8b95a3; font-size: 10.5px; margin-top: 2px; }
+  .tsq-totals { display: flex; justify-content: flex-start; }
+  .tsq-totals table { min-width: 280px; border-collapse: collapse; }
+  .tsq-totals td { padding: 6px 8px; }
+  .tsq-totals td:last-child { text-align: left; font-variant-numeric: tabular-nums; }
+  .tsq-grand td { border-top: 2px solid #111418; font-weight: 700; font-size: 14px; }
+  .tsq-words { margin-top: 14px; padding: 10px 12px; background: #fdf2f2; border-right: 3px solid #b00000; font-weight: 600; }
+  .tsq-terms { margin-top: 18px; padding-top: 12px; border-top: 1px solid #e4e7ec; color: #667085; font-size: 11px; white-space: pre-line; }
+  @media print { .tsq-invoice { font-size: 11.5px; } }
+</style>
